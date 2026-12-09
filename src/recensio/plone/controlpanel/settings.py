@@ -71,8 +71,10 @@ Show "Thematic search" section in the advanced search
         description=_(
             "description_xml_export_server",
             default="""
-Enter the server name that should be used for exporting XML metadata to
-Chronicon over SFTP.
+Enter the SFTP connection string for exporting XML metadata to Chronicon.
+Use "server[:port][/target/directory]", for example
+"sftp.server.de:22/uploads". The port defaults to 22 and the target
+directory defaults to the root directory.
 """,
         ),
         required=False,
