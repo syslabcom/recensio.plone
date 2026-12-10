@@ -117,22 +117,22 @@ class MetadataExport(BrowserView):
         return self.items(portal_type=REVIEW_TYPES_TO_EXPORT, context=issue, depth=1)
 
 
-def parse_sftp_connection(
-    connection_string: str, filename: str
-) -> tuple[str, int, str]:
-    """Return the SFTP host, port, and remote filename for a connection string."""
-    parsed = urlsplit(f"//{connection_string.strip()}")
-    if parsed.hostname is None:
-        raise ValueError("SFTP connection string must include a server")
-    port = parsed.port if parsed.port is not None else 22
-    return (
-        parsed.hostname,
-        port,
-        posixpath.join(parsed.path or "/", filename),
-    )
-
-
 class ChroniconExport(BrowserView):
+    @staticmethod
+    def parse_sftp_connection(
+        connection_string: str, filename: str
+    ) -> tuple[str, int, str]:
+        """Return the SFTP host, port, and remote filename for a connection string."""
+        parsed = urlsplit(f"//{connection_string.strip()}")
+        if parsed.hostname is None:
+            raise ValueError("SFTP connection string must include a server")
+        port = parsed.port if parsed.port is not None else 22
+        return (
+            parsed.hostname,
+            port,
+            posixpath.join(parsed.path or "/", filename),
+        )
+
     @property
     def filename(self):
         prefix = api.portal.get_registry_record(
@@ -170,7 +170,7 @@ class ChroniconExport(BrowserView):
         zipstream = export_xml.file
         transport = None
         try:
-            host, port, remote_filename = parse_sftp_connection(
+            host, port, remote_filename = self.parse_sftp_connection(
                 connection_string, self.filename
             )
             transport = Transport((host, port))

@@ -1,4 +1,4 @@
-from recensio.plone.browser.export import parse_sftp_connection
+from recensio.plone.browser.export import ChroniconExport
 
 import unittest
 
@@ -34,10 +34,12 @@ class TestParseSftpConnection(unittest.TestCase):
         for connection_string, expected in cases:
             with self.subTest(connection_string=connection_string):
                 self.assertEqual(
-                    parse_sftp_connection(connection_string, "recensio.zip"),
+                    ChroniconExport.parse_sftp_connection(
+                        connection_string, "recensio.zip"
+                    ),
                     expected,
                 )
 
     def test_requires_server(self):
         with self.assertRaisesRegex(ValueError, "include a server"):
-            _ = parse_sftp_connection("/uploads", "recensio.zip")
+            _ = ChroniconExport.parse_sftp_connection("/uploads", "recensio.zip")
