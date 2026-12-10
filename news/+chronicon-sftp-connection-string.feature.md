@@ -1,0 +1,1 @@
+Allow to configure the server, optional port, and target directory in ``xml_export_server`` using ``server[:port][/target/directory]``. The port defaults to 22 and the target directory defaults to the root directory.

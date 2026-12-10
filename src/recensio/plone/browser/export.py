@@ -12,6 +12,7 @@ from recensio.plone.export import register_doi
 from recensio.plone.interfaces import IRecensioExporter
 from recensio.plone.interfaces import IReview
 from time import time
+from urllib.parse import urlsplit
 from zope.annotation.interfaces import IAnnotations
 from zope.component import getFactoriesFor
 from zope.component import getUtility
@@ -19,6 +20,7 @@ from zope.component.interfaces import IFactory
 from zope.interface import alsoProvides
 
 import logging
+import posixpath
 import transaction
 
 log = logging.getLogger(__name__)
@@ -116,6 +118,21 @@ class MetadataExport(BrowserView):
 
 
 class ChroniconExport(BrowserView):
+    @staticmethod
+    def parse_sftp_connection(
+        connection_string: str, filename: str
+    ) -> tuple[str, int, str]:
+        """Return the SFTP host, port, and remote filename for a connection string."""
+        parsed = urlsplit(f"//{connection_string.strip()}")
+        if parsed.hostname is None:
+            raise ValueError("SFTP connection string must include a server")
+        port = parsed.port if parsed.port is not None else 22
+        return (
+            parsed.hostname,
+            port,
+            posixpath.join(parsed.path or "/", filename),
+        )
+
     @property
     def filename(self):
         prefix = api.portal.get_registry_record(
@@ -128,7 +145,7 @@ class ChroniconExport(BrowserView):
 
     def __call__(self):
         alsoProvides(self.request, IDisableCSRFProtection)
-        host = api.portal.get_registry_record(
+        connection_string = api.portal.get_registry_record(
             name="recensio.plone.settings.xml_export_server"
         )
         username = api.portal.get_registry_record(
@@ -137,7 +154,7 @@ class ChroniconExport(BrowserView):
         password = api.portal.get_registry_record(
             name="recensio.plone.settings.xml_export_password"
         )
-        if not host:
+        if not connection_string:
             return "no host configured"
         log.info("Starting XML export to sftp")
 
@@ -153,11 +170,14 @@ class ChroniconExport(BrowserView):
         zipstream = export_xml.file
         transport = None
         try:
-            transport = Transport((host, 2222))
+            host, port, remote_filename = self.parse_sftp_connection(
+                connection_string, self.filename
+            )
+            transport = Transport((host, port))
             transport.connect(username=username, password=password)
             sftp = SFTPClient.from_transport(transport)
-            attribs = sftp.putfo(zipstream.open(), self.filename)
-        except (OSError, SSHException) as ioe:
+            attribs = sftp.putfo(zipstream.open(), remote_filename)
+        except (OSError, SSHException, ValueError) as ioe:
             msg = f"Export failed, {ioe.__class__.__name__}: {ioe}"
             log.error(msg)
             return msg
